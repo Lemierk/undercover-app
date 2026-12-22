@@ -762,6 +762,55 @@ function ThemeIcon({ t }) {
   return <img src={ICONS[t.id]} alt="" style={{ width: "1.3em", height: "1.3em", objectFit: "contain", verticalAlign: "middle" }} />;
 }
 
+// ─── RÈGLES DE VICTOIRE ────────────────────────────────────────────────────────
+const normWord = w => (w || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// "mrwhite" | "guess" (Mr. White éliminé doit proposer un mot) | "civil" | "undercover" | null
+function getGameStatus(players, eliminated, guesses) {
+  const civilWord = players.find(p => p.role === "civil")?.word;
+  for (const i of eliminated) {
+    const p = players[i];
+    if (p?.role !== "mrwhite" || p.isBot) continue;
+    if (guesses[i] === undefined) return "guess";
+    if (normWord(guesses[i]) === normWord(civilWord)) return "mrwhite";
+  }
+  const alive = players.filter((_, i) => !eliminated.includes(i));
+  if (!alive.length) return null;
+  if (alive.every(p => p.role === "mrwhite")) return "mrwhite";
+  const uc = alive.filter(p => p.role === "undercover").length;
+  const civils = alive.filter(p => p.role === "civil").length;
+  if (uc === 0 && alive.every(p => p.role === "civil")) return "civil";
+  if (uc > 0 && uc >= civils) return "undercover";
+  return null;
+}
+
+function MrWhiteGuess({ onSubmit }) {
+  const [word, setWord] = useState("");
+  const send = () => word.trim() && onSubmit(word.trim());
+  return (
+    <div style={{ width: "100%", textAlign: "center", background: "rgba(156,39,176,0.15)", border: "2px solid #9c27b0", borderRadius: 16, padding: 20, boxSizing: "border-box" }}>
+      <div style={{ fontSize: 22, color: "#ce93d8", letterSpacing: 2, marginBottom: 12 }}>MR. WHITE, QUEL EST LE MOT DES CIVILS ?</div>
+      <input value={word} onChange={e => setWord(e.target.value)} onKeyDown={e => e.key === "Enter" && send()} placeholder="Ta réponse" style={{ width: "100%", boxSizing: "border-box", padding: 12, fontSize: 18, borderRadius: 8, border: "1px solid #9c27b0", background: "#0d0d1a", color: "#fff", marginBottom: 12 }} />
+      <button onClick={send} style={{ width: "100%", padding: 12, fontSize: 18, fontFamily: "'Bangers', cursive", letterSpacing: 2, borderRadius: 8, border: "none", background: "#9c27b0", color: "#fff", cursor: "pointer" }}>VALIDER (un seul essai)</button>
+    </div>
+  );
+}
+
+function WinBanner({ status }) {
+  const [icon, title, color] = {
+    civil: ["🏆", "CIVILS GAGNENT !", "#4caf50"],
+    undercover: ["💀", "UNDERCOVER GAGNE !", "#f44336"],
+    mrwhite: ["👻", "MR. WHITE GAGNE !", "#ce93d8"],
+    guess: ["🤔", "MR. WHITE PROPOSE UN MOT...", "#ce93d8"],
+  }[status];
+  return (
+    <div className="word-reveal card" style={{ textAlign: "center", border: `2px solid ${color}`, padding: 24, width: "100%", boxSizing: "border-box" }}>
+      <div style={{ fontSize: 48 }}>{icon}</div>
+      <div style={{ fontSize: 32, color, letterSpacing: 2 }}>{title}</div>
+    </div>
+  );
+}
+
 // ─── APP ───────────────────────────────────────────────────────────────────────
 function UndercoverApp({ onBack }) {
   const [screen, setScreen] = useState("modeSelect");
@@ -1137,7 +1186,8 @@ function RemoteHostScreen({ gameId, gameLinks, theme, onBack }) {
     const db = await getDb();
     const current = gameData?.eliminated || [];
     const next = current.includes(i) ? current.filter(x => x !== i) : [...current, i];
-    await db.doc(`games/${gameId}`).update({ eliminated: next });
+    const { [i]: _, ...mwGuesses } = gameData?.mwGuesses || {};
+    await db.doc(`games/${gameId}`).update({ eliminated: next, mwGuesses });
   }
 
   async function revealRoles() {
@@ -1161,9 +1211,7 @@ function RemoteHostScreen({ gameId, gameLinks, theme, onBack }) {
   const activeUC = activePlayers.filter(p => p.role === "undercover").length;
   const activeCivils = activePlayers.filter(p => p.role === "civil").length;
   const activeMW = activePlayers.filter(p => p.role === "mrwhite").length;
-  let gameStatus = null;
-  if (activeUC === 0 && activeMW === 0) gameStatus = "civil";
-  else if (activeUC >= activeCivils) gameStatus = "undercover";
+  const gameStatus = getGameStatus(roles, elim, gameData?.mwGuesses || {});
 
   return (
     <div style={{ minHeight: "100vh", background: theme.bg, fontFamily: "'Bangers', cursive", color: "#fff", padding: "24px", paddingTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -1204,14 +1252,7 @@ function RemoteHostScreen({ gameId, gameLinks, theme, onBack }) {
       {/* Playing phase */}
       {(status === "playing" || status === "revealed") && (
         <>
-          {gameStatus && (
-            <div className="word-reveal card" style={{ textAlign: "center", background: gameStatus === "civil" ? "rgba(76,175,80,0.1)" : "rgba(244,67,54,0.1)", border: `2px solid ${gameStatus === "civil" ? "#4caf50" : "#f44336"}`, padding: 24 }}>
-              <div style={{ fontSize: 48 }}>{gameStatus === "civil" ? "🏆" : "💀"}</div>
-              <div style={{ fontSize: 32, color: gameStatus === "civil" ? "#4caf50" : "#f44336", letterSpacing: 2 }}>
-                {gameStatus === "civil" ? "CIVILS GAGNENT !" : "UNDERCOVER GAGNE !"}
-              </div>
-            </div>
-          )}
+          {gameStatus && <WinBanner status={gameStatus} />}
 
           {/* Stats */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
@@ -1338,6 +1379,13 @@ function RemotePlayerScreen({ gameId, playerIndex }) {
       {/* Playing */}
       {(status === "playing" || status === "revealed") && (
         <>
+          {getGameStatus(gameData.roles, gameData.eliminated || [], gameData.mwGuesses || {}) === "mrwhite" && <WinBanner status="mrwhite" />}
+          {isEliminated && player.role === "mrwhite" && gameData.mwGuesses?.[playerIndex] === undefined && status !== "revealed" && (
+            <MrWhiteGuess onSubmit={async w => {
+              const db = await getDb();
+              await db.doc(`games/${gameId}`).update({ mwGuesses: { ...(gameData.mwGuesses || {}), [playerIndex]: w } });
+            }} />
+          )}
           {isEliminated ? (
             <div style={{ background: "rgba(244,67,54,0.1)", border: "2px solid #f44336", borderRadius: 16, padding: 32, textAlign: "center", width: "100%" }}>
               <div style={{ fontSize: 64 }}>💀</div>
@@ -1708,6 +1756,7 @@ function PlayScreen({ theme, players, onRestart, onNewGame }) {
   const [showRoles, setShowRoles] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
   const [botHints, setBotHints] = useState({});
+  const [mwGuesses, setMwGuesses] = useState({});
   const [round, setRound] = useState(1);
 
   function newRound() {
@@ -1720,9 +1769,8 @@ function PlayScreen({ theme, players, onRestart, onNewGame }) {
   const activeCivils = activePlayers.filter(p => p.role === "civil").length;
   const activeMW = activePlayers.filter(p => p.role === "mrwhite").length;
 
-  let gameStatus = null;
-  if (activeUC === 0 && activeMW === 0) gameStatus = "civil";
-  else if (activeUC >= activeCivils) gameStatus = "undercover";
+  const gameStatus = getGameStatus(players, eliminated, mwGuesses);
+  const mwIndex = eliminated.find(i => players[i].role === "mrwhite" && !players[i].isBot && mwGuesses[i] === undefined);
 
   function getBotHint(player, index) {
     if (botHints[index]) return;
@@ -1753,19 +1801,11 @@ function PlayScreen({ theme, players, onRestart, onNewGame }) {
         </p>
       </div>
 
-      {gameStatus && (
-        <div className="word-reveal card" style={{
-          textAlign: "center",
-          background: gameStatus === "civil" ? "rgba(76,175,80,0.1)" : "rgba(244,67,54,0.1)",
-          border: `2px solid ${gameStatus === "civil" ? "#4caf50" : "#f44336"}`,
-          padding: 24,
-        }}>
-          <div style={{ fontSize: 48 }}>{gameStatus === "civil" ? "🏆" : "💀"}</div>
-          <div style={{ fontSize: 32, color: gameStatus === "civil" ? "#4caf50" : "#f44336", letterSpacing: 2 }}>
-            {gameStatus === "civil" ? "CIVILS GAGNENT !" : "UNDERCOVER GAGNE !"}
-          </div>
-        </div>
+      {gameStatus === "guess" && (
+        <MrWhiteGuess onSubmit={w => setMwGuesses(prev => ({ ...prev, [mwIndex]: w }))} />
       )}
+
+      {gameStatus && gameStatus !== "guess" && <WinBanner status={gameStatus} />}
 
       {/* Stats */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
@@ -1797,7 +1837,7 @@ function PlayScreen({ theme, players, onRestart, onNewGame }) {
             }}>
               <div
                 onClick={() => !showRoles && (isOut
-                  ? setEliminated(prev => prev.filter(x => x !== i))
+                  ? (setEliminated(prev => prev.filter(x => x !== i)), setMwGuesses(({ [i]: _, ...rest }) => rest))
                   : setEliminated(prev => [...prev, i])
                 )}
                 style={{ cursor: showRoles ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}
