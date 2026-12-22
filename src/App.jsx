@@ -743,6 +743,12 @@ function shuffle(arr) {
   return a;
 }
 
+// Icône d'un thème : image de public/icons, emoji pour le Mixte
+function ThemeIcon({ t }) {
+  if (t.id === "mixte") return t.emoji;
+  return <img src={`/icons/${t.id}.png`} alt="" style={{ width: "1.3em", height: "1.3em", objectFit: "contain", verticalAlign: "middle" }} />;
+}
+
 // ─── APP ───────────────────────────────────────────────────────────────────────
 function UndercoverApp({ onBack }) {
   const [screen, setScreen] = useState("modeSelect");
@@ -939,8 +945,8 @@ function ModeSelectScreen({ theme, onLocal, onRemote, onBack }) {
     <div style={{ minHeight: "100vh", background: theme.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, gap: 28, fontFamily: "'Bangers', cursive", color: "#fff" }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Rajdhani:wght@500;700&display=swap');`}</style>
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 72, marginBottom: 8 }}>{theme.emoji}</div>
-        <h1 style={{ fontSize: 56, letterSpacing: 4, margin: 0, lineHeight: 1, background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentText}, ${theme.accentAlt})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>UNDERCOVER</h1>
+        <div style={{ fontSize: 72, marginBottom: 8 }}><ThemeIcon t={theme} /></div>
+        <h1 style={{ fontSize: 56, letterSpacing: 4, margin: 0, lineHeight: 1, backgroundImage: `linear-gradient(135deg, ${theme.accent}, ${theme.accentText}, ${theme.accentAlt})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>UNDERCOVER</h1>
         <p style={{ fontFamily: "'Rajdhani', sans-serif", color: "#888", letterSpacing: 3, fontSize: 13, marginTop: 8, textTransform: "uppercase" }}>Choisis ton mode de jeu</p>
       </div>
 
@@ -1045,7 +1051,7 @@ function RemoteSetupScreen({ theme, selectedThemeId, setSelectedThemeId, onBack 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {Object.values(THEMES).map(th => (
             <div key={th.id} onClick={() => setSelectedThemeId(th.id)} style={{ padding: "8px 14px", borderRadius: 10, cursor: "pointer", background: selectedThemeId === th.id ? `${th.accent}20` : "rgba(255,255,255,0.04)", border: `1px solid ${selectedThemeId === th.id ? th.accent : "rgba(255,255,255,0.1)"}`, fontFamily: "'Rajdhani', sans-serif", fontSize: 13, color: selectedThemeId === th.id ? th.accentText : "#aaa", transition: "all 0.15s" }}>
-              {th.emoji} {th.label}
+              <ThemeIcon t={th} /> {th.label}
             </div>
           ))}
         </div>
@@ -1156,7 +1162,7 @@ function RemoteHostScreen({ gameId, gameLinks, theme, onBack }) {
           <div style={{ fontSize: 22, color: theme.accentText, letterSpacing: 2 }}>🌐 HÔTE</div>
           <div style={{ fontFamily: "'Rajdhani', sans-serif", color: "#888", fontSize: 11, letterSpacing: 2 }}>CODE : {gameId}</div>
         </div>
-        <div style={{ fontFamily: "'Rajdhani', sans-serif", color: theme.accent, fontSize: 12 }}>{theme.emoji} {theme.label}</div>
+        <div style={{ fontFamily: "'Rajdhani', sans-serif", color: theme.accent, fontSize: 12 }}><ThemeIcon t={theme} /> {theme.label}</div>
       </div>
 
       {/* Waiting phase: show links */}
@@ -1302,7 +1308,7 @@ function RemotePlayerScreen({ gameId, playerIndex }) {
 
       {/* Header */}
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 48, marginBottom: 4 }}>{theme.emoji}</div>
+        <div style={{ fontSize: 48, marginBottom: 4 }}><ThemeIcon t={theme} /></div>
         <div style={{ fontSize: 28, letterSpacing: 2, color: theme.accentText }}>{player.name}</div>
         <div style={{ fontFamily: "'Rajdhani', sans-serif", color: "#888", fontSize: 12, letterSpacing: 2, textTransform: "uppercase" }}>Partie : {gameId}</div>
       </div>
@@ -1381,10 +1387,10 @@ function HomeScreen({ theme, selectedThemeId, setSelectedThemeId, onStart, onBac
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: "24px", gap: 28 }}>
       {/* Title */}
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 72, marginBottom: 8, filter: "drop-shadow(0 0 20px rgba(255,255,255,0.3))" }}>{theme.emoji}</div>
+        <div style={{ fontSize: 72, marginBottom: 8, filter: "drop-shadow(0 0 20px rgba(255,255,255,0.3))" }}><ThemeIcon t={theme} /></div>
         <h1 style={{
           fontSize: 64, letterSpacing: 4, margin: 0, lineHeight: 1,
-          background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentText}, ${theme.accentAlt})`,
+          backgroundImage: `linear-gradient(135deg, ${theme.accent}, ${theme.accentText}, ${theme.accentAlt})`,
           WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
           filter: `drop-shadow(0 0 20px ${theme.accent}80)`,
         }}>
@@ -1413,7 +1419,7 @@ function HomeScreen({ theme, selectedThemeId, setSelectedThemeId, onStart, onBac
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ fontSize: 28 }}>{theme.emoji}</span>
+            <span style={{ fontSize: 28 }}><ThemeIcon t={theme} /></span>
             <div>
               <div style={{ fontSize: 22, letterSpacing: 1, color: theme.accentText }}>{theme.label}</div>
               <div style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: 12, color: "#888", letterSpacing: 1 }}>{theme.pairs.length} paires de mots</div>
@@ -1442,7 +1448,7 @@ function HomeScreen({ theme, selectedThemeId, setSelectedThemeId, onStart, onBac
                   padding: "14px 18px",
                 }}
               >
-                <span style={{ fontSize: 28 }}>{t.emoji}</span>
+                <span style={{ fontSize: 28 }}><ThemeIcon t={t} /></span>
                 <div>
                   <div style={{ fontSize: 18, letterSpacing: 1, color: selectedThemeId === t.id ? t.accentText : "#ccc" }}>{t.label}</div>
                   <div style={{ fontSize: 12, color: "#666", letterSpacing: 1 }}>{t.pairs.length} paires • {t.characters.length} personnages</div>
@@ -1478,7 +1484,7 @@ function HomeScreen({ theme, selectedThemeId, setSelectedThemeId, onStart, onBac
         onMouseDown={e => e.currentTarget.style.transform = "scale(0.97)"}
         onMouseUp={e => e.currentTarget.style.transform = "scale(1)"}
       >
-        {theme.emoji} COMMENCER {theme.emoji}
+        <ThemeIcon t={theme} /> COMMENCER <ThemeIcon t={theme} />
       </button>
     </div>
   );
@@ -1513,7 +1519,7 @@ function SetupScreen({ theme, playerCount, setPlayerCount, undercoverCount, setU
   return (
     <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: 20, paddingTop: 48 }}>
       <div style={{ textAlign: "center", marginBottom: 4 }}>
-        <div style={{ fontSize: 36 }}>{theme.emoji}</div>
+        <div style={{ fontSize: 36 }}><ThemeIcon t={theme} /></div>
         <h2 style={{ fontSize: 36, margin: "4px 0 0", color: theme.accent, letterSpacing: 3 }}>CONFIGURATION</h2>
         <p style={{ fontFamily: "'Rajdhani', sans-serif", color: "#888", margin: "4px 0 0", letterSpacing: 2, fontSize: 12, textTransform: "uppercase" }}>{theme.label}</p>
       </div>
@@ -1727,7 +1733,7 @@ function PlayScreen({ theme, players, onRestart, onNewGame }) {
   return (
     <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: 20, paddingTop: 40, minHeight: "100vh" }}>
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 32 }}>{theme.emoji}</div>
+        <div style={{ fontSize: 32 }}><ThemeIcon t={theme} /></div>
         <h2 style={{ fontSize: 36, margin: "4px 0 0", color: theme.accent, letterSpacing: 3 }}>EN JEU</h2>
         <p style={{ fontFamily: "'Rajdhani', sans-serif", color: "#888", margin: "4px 0 0", fontSize: 12, letterSpacing: 2, textTransform: "uppercase" }}>
           Appuyez sur un joueur pour l'éliminer
